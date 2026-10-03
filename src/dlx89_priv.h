@@ -64,4 +64,51 @@ int dlx89_priv_xid_continue(unsigned int cp);
 dlx89_status dlx89_priv_check_nfc(const dlx89_alloc *alloc,
                                   const unsigned char *bytes, size_t len);
 
+/* ---- Program storage ---------------------------------------------------- */
+
+/* Every owned object is allocated from an arena of chunks so that a partial
+ * parse can be released with one tree walk and no bookkeeping. Public views
+ * point at stable arena objects. */
+typedef struct dlx89_arena_node
+{
+    struct dlx89_arena_node *next;
+} dlx89_arena_node;
+
+struct dlx89_program
+{
+    dlx89_alloc alloc;
+    dlx89_clause **clauses;
+    size_t clause_count;
+    size_t clause_cap;
+    dlx89_arena_node *chunks;
+};
+
+dlx89_status dlx89_priv_program_new(const dlx89_alloc *alloc,
+                                    dlx89_program **out);
+void dlx89_priv_program_free(dlx89_program *program);
+
+/* Allocate size bytes from the program arena, or NULL on failure. */
+void *dlx89_priv_arena_alloc(dlx89_program *program, size_t size);
+
+/* Append one zeroed clause and return a stable pointer to it. */
+dlx89_status dlx89_priv_clause_append(dlx89_program *program,
+                                      dlx89_clause **out);
+
+/* Copy bytes[0..n) into program-owned storage. For n == 0 *out is NULL. */
+dlx89_status dlx89_priv_bytes_dup(dlx89_program *program,
+                                  const unsigned char *bytes, size_t n,
+                                  unsigned char **out);
+
+/* Parse and validate data[0..size) into a fresh program. The parser owns the
+ * lexer and maps lexical failures to the matching status. */
+dlx89_status dlx89_priv_parse(const void *data, size_t size,
+                              const dlx89_alloc *alloc, dlx89_error *error,
+                              dlx89_program **out);
+
+/* Validate a parsed program: fact groundness, head-variable safety, and
+ * implementation limits. Returns DLX89_OK, DLX89_EFACT, DLX89_EUNSAFE, or
+ * DLX89_ELIMIT with error filled in. */
+dlx89_status dlx89_priv_validate(const dlx89_program *program,
+                                 dlx89_error *error);
+
 #endif /* DLX89_PRIV_H */
