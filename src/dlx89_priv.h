@@ -47,4 +47,17 @@ int dlx89_cursor_peek(const dlx89_cursor *c, unsigned int *cp);
 /* Decode and advance. Return contract as for dlx89_cursor_peek. */
 int dlx89_cursor_next(dlx89_cursor *c, unsigned int *cp);
 
+/* ---- Unicode identifiers ------------------------------------------------ */
+
+/* UAX #31 identifier predicates, delegated to libunicode89. */
+int dlx89_unicode_xid_start(unsigned int cp);
+int dlx89_unicode_xid_continue(unsigned int cp);
+
+/* Verify that bytes[0..len) are already in NFC. Returns DLX89_OK when so,
+ * DLX89_ENFC when normalization would change them, DLX89_ENOMEM on allocation
+ * failure, and DLX89_EINVAL for NULL bytes with nonzero len. The input is
+ * never rewritten. */
+dlx89_status dlx89_unicode_check_nfc(const dlx89_alloc *alloc,
+                                     const unsigned char *bytes, size_t len);
+
 #endif /* DLX89_PRIV_H */

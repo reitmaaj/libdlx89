@@ -60,6 +60,10 @@ const char *dlx89_status_name(dlx89_status status)
     {
         return "EIO";
     }
+    if (status == DLX89_EINTERNAL)
+    {
+        return "EINTERNAL";
+    }
     return "UNKNOWN";
 }
 
@@ -116,6 +120,10 @@ const char *dlx89_status_message(dlx89_status status)
     if (status == DLX89_EIO)
     {
         return "sink reported failure";
+    }
+    if (status == DLX89_EINTERNAL)
+    {
+        return "internal invariant violated";
     }
     return "unknown status";
 }

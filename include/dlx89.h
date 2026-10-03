@@ -44,7 +44,8 @@ extern "C"
         DLX89_ELIMIT = -9,
         DLX89_ENOMEM = -10,
         DLX89_EINVAL = -11,
-        DLX89_EIO = -12
+        DLX89_EIO = -12,
+        DLX89_EINTERNAL = -13
     } dlx89_status;
 
     /* Stable ASCII token, e.g. "OK" or "ESYNTAX"; "UNKNOWN" for any other

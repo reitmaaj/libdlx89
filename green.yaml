@@ -13,7 +13,18 @@ exclude:
 
 compatibility_paths: []
 
+# Pure, effect-free functions. The unicode89_* entries are table lookups and
+# buffer transformations in the sibling library; the rest are local helpers.
 pure_functions:
     - dlx89_status_name
     - dlx89_status_message
     - dlx89_version_string
+    - dlx89_unicode_xid_start
+    - dlx89_unicode_xid_continue
+    - unicode89_identifier_xid_start
+    - unicode89_identifier_xid_continue
+    - unicode89_utf8_valid
+    - unicode89_utf8_decode
+    - unicode89_normalize_work_bound
+    - unicode89_normalize_out_bound
+    - unicode89_normalize_ex
