@@ -19,8 +19,8 @@ pure_functions:
     - dlx89_status_name
     - dlx89_status_message
     - dlx89_version_string
-    - dlx89_unicode_xid_start
-    - dlx89_unicode_xid_continue
+    - dlx89_priv_xid_start
+    - dlx89_priv_xid_continue
     - unicode89_identifier_xid_start
     - unicode89_identifier_xid_continue
     - unicode89_utf8_valid
@@ -28,3 +28,17 @@ pure_functions:
     - unicode89_normalize_work_bound
     - unicode89_normalize_out_bound
     - unicode89_normalize_ex
+    - unicode89_is_scalar
+    - dlx89_priv_cursor_pos
+    - is_ascii_digit
+    - is_space
+    - is_xid_start
+    - is_xid_continue
+    - hex_value
+    - is_control
+    - is_number_cont
+    - span_join
+    - is_at_end
+    - at_end
+    - here
+    - text_ptr

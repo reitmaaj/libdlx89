@@ -19,12 +19,12 @@ static unsigned int cp_of(const unsigned char *bytes, size_t n)
 
 static void expect_start_ok(const unsigned char *bytes, size_t n)
 {
-    T_ASSERT(dlx89_unicode_xid_start(cp_of(bytes, n)) != 0);
+    T_ASSERT(dlx89_priv_xid_start(cp_of(bytes, n)) != 0);
 }
 
 static void expect_start_no(const unsigned char *bytes, size_t n)
 {
-    T_ASSERT(dlx89_unicode_xid_start(cp_of(bytes, n)) == 0);
+    T_ASSERT(dlx89_priv_xid_start(cp_of(bytes, n)) == 0);
 }
 
 static void test_xid_start(void)
@@ -66,22 +66,22 @@ static void test_xid_continue(void)
     static const unsigned char mark[] = {0xCC, 0x81};
     static const unsigned char hyphen[] = {'-'};
 
-    T_ASSERT(dlx89_unicode_xid_continue(cp_of(ascii, sizeof(ascii))) != 0);
-    T_ASSERT(dlx89_unicode_xid_continue(cp_of(digit, sizeof(digit))) != 0);
-    T_ASSERT(dlx89_unicode_xid_continue(cp_of(pi, sizeof(pi))) != 0);
-    T_ASSERT(dlx89_unicode_xid_continue(cp_of(cjk, sizeof(cjk))) != 0);
-    T_ASSERT(dlx89_unicode_xid_continue(cp_of(mark, sizeof(mark))) != 0);
-    T_ASSERT(dlx89_unicode_xid_continue(cp_of(hyphen, sizeof(hyphen))) == 0);
+    T_ASSERT(dlx89_priv_xid_continue(cp_of(ascii, sizeof(ascii))) != 0);
+    T_ASSERT(dlx89_priv_xid_continue(cp_of(digit, sizeof(digit))) != 0);
+    T_ASSERT(dlx89_priv_xid_continue(cp_of(pi, sizeof(pi))) != 0);
+    T_ASSERT(dlx89_priv_xid_continue(cp_of(cjk, sizeof(cjk))) != 0);
+    T_ASSERT(dlx89_priv_xid_continue(cp_of(mark, sizeof(mark))) != 0);
+    T_ASSERT(dlx89_priv_xid_continue(cp_of(hyphen, sizeof(hyphen))) == 0);
 }
 
 static void expect_nfc_ok(const unsigned char *bytes, size_t n)
 {
-    T_STATUS(dlx89_unicode_check_nfc(NULL, bytes, n), DLX89_OK);
+    T_STATUS(dlx89_priv_check_nfc(NULL, bytes, n), DLX89_OK);
 }
 
 static void expect_nfc_bad(const unsigned char *bytes, size_t n)
 {
-    T_STATUS(dlx89_unicode_check_nfc(NULL, bytes, n), DLX89_ENFC);
+    T_STATUS(dlx89_priv_check_nfc(NULL, bytes, n), DLX89_ENFC);
 }
 
 static void test_nfc(void)
@@ -113,8 +113,8 @@ static void test_nfc_contract(void)
     static const unsigned char cyr_o[] = {0xD0, 0xBE};
     static const unsigned char lat_o[] = {'o'};
 
-    T_STATUS(dlx89_unicode_check_nfc(NULL, NULL, 0), DLX89_OK);
-    T_STATUS(dlx89_unicode_check_nfc(NULL, NULL, 1), DLX89_EINVAL);
+    T_STATUS(dlx89_priv_check_nfc(NULL, NULL, 0), DLX89_OK);
+    T_STATUS(dlx89_priv_check_nfc(NULL, NULL, 1), DLX89_EINVAL);
 
     expect_nfc_ok(cyr_a, sizeof(cyr_a));
     expect_nfc_ok(lat_a, sizeof(lat_a));

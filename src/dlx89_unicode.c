@@ -12,7 +12,7 @@
 
 #include "dlx89_priv.h"
 
-int dlx89_unicode_xid_start(unsigned int cp)
+int dlx89_priv_xid_start(unsigned int cp)
 {
     int r;
 
@@ -20,7 +20,7 @@ int dlx89_unicode_xid_start(unsigned int cp)
     return r;
 }
 
-int dlx89_unicode_xid_continue(unsigned int cp)
+int dlx89_priv_xid_continue(unsigned int cp)
 {
     int r;
 
@@ -106,8 +106,8 @@ static dlx89_status nfc_compare(const dlx89_alloc *alloc,
     return st;
 }
 
-dlx89_status dlx89_unicode_check_nfc(const dlx89_alloc *alloc,
-                                     const unsigned char *bytes, size_t len)
+dlx89_status dlx89_priv_check_nfc(const dlx89_alloc *alloc,
+                                  const unsigned char *bytes, size_t len)
 {
     dlx89_status st;
     size_t work_cap;

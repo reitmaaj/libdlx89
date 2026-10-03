@@ -39,7 +39,7 @@ each.
 
 - `include/dlx89.h` — essentials: status, allocator seam, program model,
   `dlx89_parse`, `dlx89_program_destroy`, `dlx89_write`.
-- `include/dlx89/lex.h` — named extension exposing the token stream.
+- `include/dlx89/lexer.h` — named extension exposing the token stream.
 - `src/dlx89_priv.h` — cross-TU private declarations; never installed.
 
 ## `.agent` directory

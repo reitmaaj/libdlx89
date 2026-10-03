@@ -53,8 +53,8 @@ static dlx89_status find_bad_byte(const unsigned char *data, size_t size,
     return DLX89_EUTF8;
 }
 
-dlx89_status dlx89_utf8_scan(const unsigned char *data, size_t size,
-                             size_t *bad)
+dlx89_status dlx89_priv_utf8_scan(const unsigned char *data, size_t size,
+                                  size_t *bad)
 {
     dlx89_status st;
     int valid;
@@ -73,7 +73,8 @@ dlx89_status dlx89_utf8_scan(const unsigned char *data, size_t size,
     return st;
 }
 
-void dlx89_cursor_init(dlx89_cursor *c, const unsigned char *data, size_t size)
+void dlx89_priv_cursor_init(dlx89_cursor *c, const unsigned char *data,
+                            size_t size)
 {
     c->data = data;
     c->size = size;
@@ -83,7 +84,7 @@ void dlx89_cursor_init(dlx89_cursor *c, const unsigned char *data, size_t size)
     c->prev_cr = 0;
 }
 
-dlx89_pos dlx89_cursor_pos(const dlx89_cursor *c)
+dlx89_pos dlx89_priv_cursor_pos(const dlx89_cursor *c)
 {
     dlx89_pos p;
 
@@ -158,7 +159,7 @@ static int cursor_decode(const dlx89_cursor *c, unsigned int *cp, size_t *next)
     return 1;
 }
 
-int dlx89_cursor_peek(const dlx89_cursor *c, unsigned int *cp)
+int dlx89_priv_cursor_peek(const dlx89_cursor *c, unsigned int *cp)
 {
     size_t next;
     int r;
@@ -172,7 +173,7 @@ int dlx89_cursor_peek(const dlx89_cursor *c, unsigned int *cp)
     return r;
 }
 
-int dlx89_cursor_next(dlx89_cursor *c, unsigned int *cp)
+int dlx89_priv_cursor_next(dlx89_cursor *c, unsigned int *cp)
 {
     unsigned int scalar;
     size_t next;

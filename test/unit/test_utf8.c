@@ -13,7 +13,7 @@ static void expect_scan_ok(const unsigned char *bytes, size_t n)
     size_t bad;
 
     bad = 999;
-    T_STATUS(dlx89_utf8_scan(bytes, n, &bad), DLX89_OK);
+    T_STATUS(dlx89_priv_utf8_scan(bytes, n, &bad), DLX89_OK);
     T_EQ_SIZE(bad, 999);
 }
 
@@ -22,7 +22,7 @@ static void expect_scan_bad(const unsigned char *bytes, size_t n, size_t at)
     size_t bad;
 
     bad = 999;
-    T_STATUS(dlx89_utf8_scan(bytes, n, &bad), DLX89_EUTF8);
+    T_STATUS(dlx89_priv_utf8_scan(bytes, n, &bad), DLX89_EUTF8);
     T_EQ_SIZE(bad, at);
 }
 
@@ -48,14 +48,14 @@ static void test_boundaries(void)
     }
     expect_scan_ok(bytes, n);
 
-    dlx89_cursor_init(&c, bytes, n);
+    dlx89_priv_cursor_init(&c, bytes, n);
     for (i = 0; i < sizeof(cps) / sizeof(cps[0]); i = i + 1)
     {
         cp = 0;
-        T_ASSERT(dlx89_cursor_next(&c, &cp) == 1);
+        T_ASSERT(dlx89_priv_cursor_next(&c, &cp) == 1);
         T_ASSERT(cp == cps[i]);
     }
-    T_ASSERT(dlx89_cursor_next(&c, &cp) == 0);
+    T_ASSERT(dlx89_priv_cursor_next(&c, &cp) == 0);
 }
 
 static void test_columns(void)
@@ -68,20 +68,20 @@ static void test_columns(void)
     bytes[0] = 0xCF;
     bytes[1] = 0x80; /* U+03C0 */
     bytes[2] = 'A';
-    dlx89_cursor_init(&c, bytes, 3);
-    p = dlx89_cursor_pos(&c);
+    dlx89_priv_cursor_init(&c, bytes, 3);
+    p = dlx89_priv_cursor_pos(&c);
     T_EQ_SIZE(p.byte, 0);
     T_EQ_SIZE(p.line, 0);
     T_EQ_SIZE(p.column, 0);
 
     cp = 0;
-    T_ASSERT(dlx89_cursor_next(&c, &cp) == 1);
-    p = dlx89_cursor_pos(&c);
+    T_ASSERT(dlx89_priv_cursor_next(&c, &cp) == 1);
+    p = dlx89_priv_cursor_pos(&c);
     T_EQ_SIZE(p.byte, 2);
     T_EQ_SIZE(p.column, 1);
 
-    T_ASSERT(dlx89_cursor_next(&c, &cp) == 1);
-    p = dlx89_cursor_pos(&c);
+    T_ASSERT(dlx89_priv_cursor_next(&c, &cp) == 1);
+    p = dlx89_priv_cursor_pos(&c);
     T_EQ_SIZE(p.byte, 3);
     T_EQ_SIZE(p.column, 2);
 }
@@ -95,28 +95,28 @@ static void test_lines(void)
     dlx89_pos p;
     unsigned int cp;
 
-    dlx89_cursor_init(&c, crlf, sizeof(crlf));
-    while (dlx89_cursor_next(&c, &cp) == 1)
+    dlx89_priv_cursor_init(&c, crlf, sizeof(crlf));
+    while (dlx89_priv_cursor_next(&c, &cp) == 1)
     {
         /* advance to end */
     }
-    p = dlx89_cursor_pos(&c);
+    p = dlx89_priv_cursor_pos(&c);
     T_EQ_SIZE(p.line, 1);
     T_EQ_SIZE(p.column, 1);
 
-    dlx89_cursor_init(&c, lf, sizeof(lf));
-    while (dlx89_cursor_next(&c, &cp) == 1)
+    dlx89_priv_cursor_init(&c, lf, sizeof(lf));
+    while (dlx89_priv_cursor_next(&c, &cp) == 1)
     {
     }
-    p = dlx89_cursor_pos(&c);
+    p = dlx89_priv_cursor_pos(&c);
     T_EQ_SIZE(p.line, 1);
     T_EQ_SIZE(p.column, 1);
 
-    dlx89_cursor_init(&c, cr, sizeof(cr));
-    while (dlx89_cursor_next(&c, &cp) == 1)
+    dlx89_priv_cursor_init(&c, cr, sizeof(cr));
+    while (dlx89_priv_cursor_next(&c, &cp) == 1)
     {
     }
-    p = dlx89_cursor_pos(&c);
+    p = dlx89_priv_cursor_pos(&c);
     T_EQ_SIZE(p.line, 1);
     T_EQ_SIZE(p.column, 1);
 }
@@ -147,10 +147,11 @@ static void test_scan_contract(void)
     size_t bad;
 
     bad = 7;
-    T_STATUS(dlx89_utf8_scan(NULL, 0, &bad), DLX89_OK);
-    T_STATUS(dlx89_utf8_scan(NULL, 1, &bad), DLX89_EINVAL);
+    T_STATUS(dlx89_priv_utf8_scan(NULL, 0, &bad), DLX89_OK);
+    T_STATUS(dlx89_priv_utf8_scan(NULL, 1, &bad), DLX89_EINVAL);
     bad = 7;
-    T_STATUS(dlx89_utf8_scan((const unsigned char *)"ok", 2, &bad), DLX89_OK);
+    T_STATUS(dlx89_priv_utf8_scan((const unsigned char *)"ok", 2, &bad),
+             DLX89_OK);
     T_EQ_SIZE(bad, 7);
 }
 
@@ -160,16 +161,16 @@ static void test_peek(void)
     dlx89_cursor c;
     unsigned int cp;
 
-    dlx89_cursor_init(&c, bytes, 2);
+    dlx89_priv_cursor_init(&c, bytes, 2);
     cp = 0;
-    T_ASSERT(dlx89_cursor_peek(&c, &cp) == 1);
+    T_ASSERT(dlx89_priv_cursor_peek(&c, &cp) == 1);
     T_ASSERT(cp == 'A');
     T_EQ_SIZE(c.byte, 0);
     cp = 0;
-    T_ASSERT(dlx89_cursor_next(&c, &cp) == 1);
+    T_ASSERT(dlx89_priv_cursor_next(&c, &cp) == 1);
     T_ASSERT(cp == 'A');
     cp = 0;
-    T_ASSERT(dlx89_cursor_peek(&c, &cp) == 1);
+    T_ASSERT(dlx89_priv_cursor_peek(&c, &cp) == 1);
     T_ASSERT(cp == 'B');
 }
 

@@ -41,7 +41,7 @@ A program is opaque. Its clauses, atoms, and terms are read through borrowed
 read-only views; the writer emits one canonical spelling of any valid program.
 `dlx89_status_name` and `dlx89_status_message` are total and allocation-free.
 
-The token stream is exposed as the named extension `include/dlx89/lex.h` for
+The token stream is exposed as the named extension `include/dlx89/lexer.h` for
 tooling and tests.
 
 ## Build and test
