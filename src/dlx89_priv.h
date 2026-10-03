@@ -10,10 +10,41 @@
 #include <stddef.h>
 
 #include <dlx89.h>
+#include <unicode89.h>
 
 /* Allocation through the selected seam. A NULL alloc selects libc. */
 void *dlx89_priv_malloc(const dlx89_alloc *alloc, size_t size);
 void *dlx89_priv_realloc(const dlx89_alloc *alloc, void *ptr, size_t size);
 void dlx89_priv_free(const dlx89_alloc *alloc, void *ptr);
+
+/* ---- UTF-8 and source positions ----------------------------------------- */
+
+/* Validate data[0..size). Returns DLX89_OK for well-formed UTF-8, or
+ * DLX89_EUTF8 with *bad set to the first byte of the malformed sequence.
+ * Returns DLX89_EINVAL when data is NULL and size is nonzero. */
+dlx89_status dlx89_utf8_scan(const unsigned char *data, size_t size,
+                             size_t *bad);
+
+/* A forward cursor over validated UTF-8. line increments on LF, on a lone CR,
+ * and once per CRLF; column counts scalars since the last line break. */
+typedef struct dlx89_cursor
+{
+    const unsigned char *data;
+    size_t size;
+    size_t byte;
+    size_t line;
+    size_t column;
+    int prev_cr;
+} dlx89_cursor;
+
+void dlx89_cursor_init(dlx89_cursor *c, const unsigned char *data, size_t size);
+dlx89_pos dlx89_cursor_pos(const dlx89_cursor *c);
+
+/* Decode without advancing. Returns 1 with *cp set, 0 at end of input, or -1
+ * for malformed bytes. */
+int dlx89_cursor_peek(const dlx89_cursor *c, unsigned int *cp);
+
+/* Decode and advance. Return contract as for dlx89_cursor_peek. */
+int dlx89_cursor_next(dlx89_cursor *c, unsigned int *cp);
 
 #endif /* DLX89_PRIV_H */
