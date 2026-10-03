@@ -42,3 +42,12 @@ THEN each is rejected with DLX89_ENFC and the input bytes are unchanged.
 GIVEN Latin `a` and Cyrillic `а`, Latin `o`, Greek `ο`, and Cyrillic `о`
 WHEN their bytes are compared
 THEN they are pairwise unequal; no folding occurs.
+
+## SCENARIO I7: pinned Unicode version
+
+GIVEN the pinned Unicode data version
+WHEN the library is built
+THEN it reports "17.0.0", and representative XID_Start, XID_Continue, and
+NFC/non-NFC code points keep their pinned classification. A change in the
+sibling libunicode89 tables must fail these tests rather than silently
+redefine DLX.
