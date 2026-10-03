@@ -57,9 +57,15 @@ just stress            # many facts and a wide rule
 just fuzz              # random bytes and mutated seeds
 just test              # smoke, unit, fault, differential, stress, fuzz
 just sanitize          # ASan + UBSan fast suite
+just coverage          # 100% line and branch coverage gate
+just valgrind          # fast suite under memcheck
+just fuzz-libfuzzer    # optional libFuzzer campaign
 just green             # sibling green toolchain matrix
 just check             # green, lint, tests, and family audits
-just release           # check plus sanitizers and strict C89 baseline
+just correctness       # alias for check
+just robustness        # sanitize, fault, fuzz
+just deep              # differential, stress, generated, coverage, valgrind
+just release           # check plus sanitizers, baseline, coverage, valgrind
 just baseline / lint / format / api-convention / error-convention / doctor / clean
 ```
 

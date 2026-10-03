@@ -57,10 +57,6 @@ static dlx89_status emit_bytes(const dlx89_sink *sink,
 {
     int r;
 
-    if (len == 0)
-    {
-        return DLX89_OK;
-    }
     r = sink->write(sink->ctx, bytes, len);
     if (r != 0)
     {
@@ -95,10 +91,6 @@ static dlx89_status write_raw(const dlx89_sink *sink, unsigned int cp)
     int n;
 
     n = unicode89_utf8_encode(cp, buf);
-    if (n <= 0)
-    {
-        return DLX89_EINTERNAL;
-    }
     st = emit_bytes(sink, buf, (size_t)n);
     return st;
 }

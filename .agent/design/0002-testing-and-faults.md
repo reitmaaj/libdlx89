@@ -12,8 +12,14 @@ stress          many facts and a wide rule
 fuzz            random bytes and mutated valid seeds
 green           C89 ∩ C23, GCC + Clang, clang-tidy semantics, Allman format
 sanitize        the fast suite under ASan + UBSan
+coverage        100% line and branch coverage over src/
+valgrind        the fast suite under memcheck
 baseline        strict C89 -Werror over every source and header
 ```
+
+Job split: `just correctness` (green/lint/tests/audits), `just robustness`
+(sanitize/fault/fuzz), `just deep` (differential/stress/generated/coverage/
+coverage-selftest/valgrind).
 
 ## Allocation seam
 

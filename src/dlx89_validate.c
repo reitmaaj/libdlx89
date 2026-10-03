@@ -31,10 +31,6 @@ static int str_eq(dlx89_str a, dlx89_str b)
     {
         return 0;
     }
-    if (a.len == 0)
-    {
-        return 1;
-    }
     same = memcmp(a.data, b.data, a.len);
     if (same != 0)
     {

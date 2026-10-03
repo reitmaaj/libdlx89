@@ -84,7 +84,10 @@ static void test_strings(void)
     expect_write("p(\"a\\\\b\").", "p(\"a\\\\b\").\n");
     expect_write("p(\"a\\nb\").", "p(\"a\\nb\").\n");
     expect_write("p(\"a\\tb\").", "p(\"a\\tb\").\n");
+    expect_write("p(\"a\\rb\").", "p(\"a\\rb\").\n");
     expect_write("p(\"\\u{1f}\").", "p(\"\\u{1f}\").\n");
+    expect_write("p(\"\\u{7f}\").", "p(\"\\u{7f}\").\n");
+    expect_write("p(\"\\u{80}\").", "p(\"\\u{80}\").\n");
     expect_write("p(\"caf\\u{e9}\").", "p(\"caf\xC3\xA9\").\n");
 }
 
@@ -118,6 +121,9 @@ static void test_errors(void)
     sink.write = NULL;
     sink.ctx = NULL;
     st = dlx89_write(p, &sink, &e);
+    T_STATUS(st, DLX89_EINVAL);
+
+    st = dlx89_write(p, NULL, &e);
     T_STATUS(st, DLX89_EINVAL);
 
     memset(&o, 0, sizeof(o));

@@ -80,9 +80,11 @@ faultlib:
 
 # Fail every allocation point of every allocation, requiring DLX89_ENOMEM and
 # no leaked partial state.
-fault: faultlib
+fault: faultlib build
 	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fault test/fault/test_fault.c {{TESTS}} build/fault/libdlx89-fault.a {{UNICODE89LIB}}
 	./build/test_fault
+	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fault_alloc test/fault/test_fault_alloc.c {{TESTS}} build/libdlx89.a {{UNICODE89LIB}}
+	./build/test_fault_alloc
 
 # Test-only CLI shared by the differential and conformance suites.
 checkcli: build
@@ -127,8 +129,14 @@ green:
 # Full local gate: green profile, lint, every test, and the family audits.
 check: green lint test api-convention error-convention
 
-# Release gate: check plus sanitizers and the strict C89 baseline.
-release: check sanitize baseline
+# Job split mirroring the test plan.
+correctness: check
+robustness: sanitize fault fuzz
+deep: differential stress generated coverage coverage-selftest valgrind
+
+# Release gate: check plus sanitizers, the strict C89 baseline, and the
+# coverage, self-test, and valgrind gates.
+release: check sanitize baseline coverage coverage-selftest valgrind
 
 # Strict C89 portability baseline over all sources and headers.
 baseline:
@@ -137,6 +145,30 @@ baseline:
 # Rebuild the library and smoke under ASan + UBSan.
 sanitize:
 	sh scripts/sanitize.sh
+
+# Require complete line and branch coverage over src/.
+coverage:
+	sh scripts/coverage.sh
+
+# Prove the coverage gate rejects incomplete reports.
+coverage-selftest:
+	sh scripts/coverage-selftest.sh
+
+# Run the fast suite under valgrind memcheck (skips when unavailable).
+valgrind:
+	sh scripts/valgrind.sh
+
+# Optional libFuzzer target; skips when the clang fuzzer runtime is absent.
+fuzz-libfuzzer: build
+	@if printf 'int x;\n' | clang -fsanitize=fuzzer -x c -c - -o /dev/null 2>/dev/null; then \
+	    clang -std=c89 -g -O1 -fsanitize=fuzzer,address,undefined \
+	        -Wno-missing-prototypes {{INC}} {{DEPINC}} \
+	        -o build/fuzz_target test/fuzz/fuzz_target.c \
+	        build/libdlx89.a {{UNICODE89LIB}} || exit 1; \
+	    ./build/fuzz_target -runs=20000 -max_len=256 || exit 1; \
+	else \
+	    echo "fuzz-libfuzzer: clang fuzzer runtime unavailable; skipped"; \
+	fi
 
 # Lint shell scripts and check C/header formatting.
 lint:

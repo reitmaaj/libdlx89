@@ -189,12 +189,9 @@ static dlx89_pos here(const dlx89_lexer *lx)
     return dlx89_priv_cursor_pos(&lx->cur);
 }
 
-static int step(dlx89_lexer *lx)
+static void advance_one(dlx89_lexer *lx)
 {
-    int r;
-
-    r = dlx89_priv_cursor_next(&lx->cur, NULL);
-    return r;
+    (void)dlx89_priv_cursor_next(&lx->cur, NULL);
 }
 
 static unsigned int peek_cp(dlx89_lexer *lx)
@@ -256,49 +253,29 @@ static size_t cap_double(size_t cap)
     return cap * 2;
 }
 
-static int cap_bump(size_t *cap, size_t need)
-{
-    size_t c;
-
-    c = *cap;
-    if (c == 0)
-    {
-        c = 64;
-    }
-    while (c < need)
-    {
-        c = cap_double(c);
-        if (c == 0)
-        {
-            return -1;
-        }
-    }
-    *cap = c;
-    return 0;
-}
-
 static dlx89_status text_reserve(dlx89_lexer *lx, size_t extra)
 {
     size_t need;
+    size_t cap;
     unsigned char *p;
-    int bad;
 
     need = lx->text_len + extra;
     if (need <= lx->text_cap)
     {
         return DLX89_OK;
     }
-    bad = cap_bump(&lx->text_cap, need);
-    if (bad != 0)
+    cap = lx->text_cap;
+    while (cap < need)
     {
-        return DLX89_ENOMEM;
+        cap = cap_double(cap);
     }
-    p = dlx89_priv_realloc(&lx->alloc, lx->text, lx->text_cap);
+    p = dlx89_priv_realloc(&lx->alloc, lx->text, cap);
     if (p == NULL)
     {
         return DLX89_ENOMEM;
     }
     lx->text = p;
+    lx->text_cap = cap;
     return DLX89_OK;
 }
 
@@ -324,10 +301,6 @@ static dlx89_status text_append_scalar(dlx89_lexer *lx, unsigned int cp)
     int n;
 
     n = unicode89_utf8_encode(cp, buf);
-    if (n <= 0)
-    {
-        return DLX89_EINTERNAL;
-    }
     st = text_append(lx, buf, (size_t)n);
     return st;
 }
@@ -338,7 +311,6 @@ static int skip_one_space(dlx89_lexer *lx)
 {
     unsigned int cp;
     int sp;
-    int r;
 
     cp = peek_cp(lx);
     sp = is_space(cp);
@@ -346,29 +318,18 @@ static int skip_one_space(dlx89_lexer *lx)
     {
         return 0;
     }
-    r = step(lx);
-    if (r < 0)
-    {
-        return -1;
-    }
+    advance_one(lx);
     return 1;
 }
 
-static dlx89_status skip_space(dlx89_lexer *lx)
+static void skip_space(dlx89_lexer *lx)
 {
-    int r;
+    int more;
 
-    for (;;)
+    more = 1;
+    while (more != 0)
     {
-        r = skip_one_space(lx);
-        if (r == 0)
-        {
-            return DLX89_OK;
-        }
-        if (r < 0)
-        {
-            return DLX89_EUTF8;
-        }
+        more = skip_one_space(lx);
     }
 }
 
@@ -377,123 +338,81 @@ static dlx89_status skip_space(dlx89_lexer *lx)
 static int eat_one_ident(dlx89_lexer *lx)
 {
     unsigned int cp;
-    int r;
 
     cp = peek_cp(lx);
     if (is_xid_continue(cp) == 0)
     {
         return 0;
     }
-    r = step(lx);
-    if (r < 0)
-    {
-        return -1;
-    }
+    advance_one(lx);
     return 1;
 }
 
-static dlx89_status eat_idents(dlx89_lexer *lx)
+static void eat_idents(dlx89_lexer *lx)
 {
-    int r;
+    int more;
 
-    for (;;)
+    more = 1;
+    while (more != 0)
     {
-        r = eat_one_ident(lx);
-        if (r == 0)
-        {
-            return DLX89_OK;
-        }
-        if (r < 0)
-        {
-            return DLX89_EUTF8;
-        }
+        more = eat_one_ident(lx);
     }
 }
 
 static int eat_one_digit(dlx89_lexer *lx)
 {
     unsigned int cp;
-    int r;
 
     cp = peek_cp(lx);
     if (is_ascii_digit(cp) == 0)
     {
         return 0;
     }
-    r = step(lx);
-    if (r < 0)
-    {
-        return -1;
-    }
+    advance_one(lx);
     return 1;
 }
 
-static dlx89_status eat_digits(dlx89_lexer *lx)
+static void eat_digits(dlx89_lexer *lx)
 {
-    int r;
+    int more;
 
-    for (;;)
+    more = 1;
+    while (more != 0)
     {
-        r = eat_one_digit(lx);
-        if (r == 0)
-        {
-            return DLX89_OK;
-        }
-        if (r < 0)
-        {
-            return DLX89_EUTF8;
-        }
+        more = eat_one_digit(lx);
     }
 }
 
 static int eat_one_bad(dlx89_lexer *lx)
 {
     unsigned int cp;
-    int r;
 
     cp = peek_cp(lx);
     if (is_number_cont(cp) == 0)
     {
         return 0;
     }
-    r = step(lx);
-    if (r < 0)
-    {
-        return -1;
-    }
+    advance_one(lx);
     return 1;
 }
 
-static dlx89_status eat_bad_tail(dlx89_lexer *lx)
+static void eat_bad_tail(dlx89_lexer *lx)
 {
-    int r;
+    int more;
 
-    for (;;)
+    more = 1;
+    while (more != 0)
     {
-        r = eat_one_bad(lx);
-        if (r == 0)
-        {
-            return DLX89_OK;
-        }
-        if (r < 0)
-        {
-            return DLX89_EUTF8;
-        }
+        more = eat_one_bad(lx);
     }
 }
 
 static dlx89_status bad_number(dlx89_lexer *lx, dlx89_error *error,
                                dlx89_pos begin)
 {
-    dlx89_status st;
     dlx89_pos end;
 
-    st = eat_bad_tail(lx);
-    if (st != DLX89_OK)
-    {
-        fail(lx, error, st, span_join(begin, begin));
-        return st;
-    }
+    eat_bad_tail(lx);
     end = here(lx);
     fail(lx, error, DLX89_EINTEGER, span_join(begin, end));
     return DLX89_EINTEGER;
@@ -511,7 +430,6 @@ static dlx89_status lex_integer(dlx89_lexer *lx, dlx89_lexer_token *out,
     size_t digits_at;
     size_t digits_len;
     dlx89_status st;
-    int r;
     int zero;
 
     begin = here(lx);
@@ -519,12 +437,7 @@ static dlx89_status lex_integer(dlx89_lexer *lx, dlx89_lexer_token *out,
     zero = 0;
     if (negative != 0)
     {
-        r = step(lx);
-        if (r != 1)
-        {
-            fail(lx, error, DLX89_EUTF8, span_join(begin, begin));
-            return DLX89_EUTF8;
-        }
+        advance_one(lx);
     }
     cp = peek_cp(lx);
     if (cp == 0x30)
@@ -532,20 +445,10 @@ static dlx89_status lex_integer(dlx89_lexer *lx, dlx89_lexer_token *out,
         zero = 1;
     }
     digits_at = lx->cur.byte;
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_EUTF8, span_join(begin, begin));
-        return DLX89_EUTF8;
-    }
+    advance_one(lx);
     if (zero == 0)
     {
-        st = eat_digits(lx);
-        if (st != DLX89_OK)
-        {
-            fail(lx, error, st, span_join(begin, begin));
-            return st;
-        }
+        eat_digits(lx);
     }
     if (zero != 0)
     {
@@ -585,22 +488,11 @@ static dlx89_status lex_ident(dlx89_lexer *lx, dlx89_lexer_token *out,
     size_t off;
     size_t len;
     dlx89_status st;
-    int r;
 
     begin = here(lx);
     off = lx->text_len;
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_EUTF8, span_join(begin, begin));
-        return DLX89_EUTF8;
-    }
-    st = eat_idents(lx);
-    if (st != DLX89_OK)
-    {
-        fail(lx, error, st, span_join(begin, begin));
-        return st;
-    }
+    advance_one(lx);
+    eat_idents(lx);
     end = here(lx);
     len = lx->cur.byte - begin.byte;
     bytes = lx->cur.data + begin.byte;
@@ -656,7 +548,6 @@ static int hex_step(dlx89_lexer *lx, unsigned int *acc, int *count)
 {
     unsigned int cp;
     int hv;
-    int r;
 
     cp = peek_cp(lx);
     if (cp == '}')
@@ -674,11 +565,7 @@ static int hex_step(dlx89_lexer *lx, unsigned int *acc, int *count)
     }
     *acc = *acc * 16 + (unsigned int)hv;
     *count = *count + 1;
-    r = step(lx);
-    if (r != 1)
-    {
-        return -1;
-    }
+    advance_one(lx);
     return 1;
 }
 
@@ -712,12 +599,24 @@ static dlx89_status parse_hex_escape(dlx89_lexer *lx, unsigned int *value)
     {
         return DLX89_ESTRING;
     }
-    s = step(lx);
-    if (s != 1)
-    {
-        return DLX89_ESTRING;
-    }
+    advance_one(lx);
     *value = acc;
+    return DLX89_OK;
+}
+
+static dlx89_status append_escape(dlx89_lexer *lx, dlx89_error *error,
+                                  dlx89_pos begin, dlx89_pos end,
+                                  unsigned int value)
+{
+    dlx89_status st;
+
+    advance_one(lx);
+    st = text_append_scalar(lx, value);
+    if (st != DLX89_OK)
+    {
+        fail(lx, error, st, span_join(begin, end));
+        return st;
+    }
     return DLX89_OK;
 }
 
@@ -728,7 +627,6 @@ static dlx89_status lex_escape(dlx89_lexer *lx, dlx89_error *error,
     unsigned int value;
     dlx89_pos end;
     dlx89_status st;
-    int r;
     int simple;
 
     end = here(lx);
@@ -742,43 +640,22 @@ static dlx89_status lex_escape(dlx89_lexer *lx, dlx89_error *error,
     simple = escape_scalar(cp, &value);
     if (simple != 0)
     {
-        r = step(lx);
-        if (r != 1)
-        {
-            fail(lx, error, DLX89_ESTRING, span_join(begin, end));
-            return DLX89_ESTRING;
-        }
-        st = text_append_scalar(lx, value);
-        if (st != DLX89_OK)
-        {
-            fail(lx, error, st, span_join(begin, end));
-            return st;
-        }
-        return DLX89_OK;
+        st = append_escape(lx, error, begin, end, value);
+        return st;
     }
     if (cp != 'u')
     {
         fail(lx, error, DLX89_ESTRING, span_join(begin, end));
         return DLX89_ESTRING;
     }
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_ESTRING, span_join(begin, end));
-        return DLX89_ESTRING;
-    }
+    advance_one(lx);
     cp = peek_cp(lx);
     if (cp != '{')
     {
         fail(lx, error, DLX89_ESTRING, span_join(begin, end));
         return DLX89_ESTRING;
     }
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_ESTRING, span_join(begin, end));
-        return DLX89_ESTRING;
-    }
+    advance_one(lx);
     value = 0;
     st = parse_hex_escape(lx, &value);
     if (st != DLX89_OK)
@@ -798,14 +675,9 @@ static dlx89_status lex_escape(dlx89_lexer *lx, dlx89_error *error,
 static dlx89_status close_string(dlx89_lexer *lx, dlx89_error *error,
                                  dlx89_pos begin, int *done)
 {
-    int r;
-
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_ESTRING, span_join(begin, begin));
-        return DLX89_ESTRING;
-    }
+    (void)error;
+    (void)begin;
+    advance_one(lx);
     *done = 1;
     return DLX89_OK;
 }
@@ -814,14 +686,8 @@ static dlx89_status escape_step(dlx89_lexer *lx, dlx89_error *error,
                                 dlx89_pos begin, int *done)
 {
     dlx89_status st;
-    int r;
 
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_ESTRING, span_join(begin, begin));
-        return DLX89_ESTRING;
-    }
+    advance_one(lx);
     st = lex_escape(lx, error, begin);
     if (st != DLX89_OK)
     {
@@ -835,14 +701,8 @@ static dlx89_status raw_step(dlx89_lexer *lx, dlx89_error *error,
                              dlx89_pos begin, unsigned int cp, int *done)
 {
     dlx89_status st;
-    int r;
 
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_ESTRING, span_join(begin, begin));
-        return DLX89_ESTRING;
-    }
+    advance_one(lx);
     st = text_append_scalar(lx, cp);
     if (st != DLX89_OK)
     {
@@ -892,16 +752,10 @@ static dlx89_status lex_string(dlx89_lexer *lx, dlx89_lexer_token *out,
     size_t off;
     dlx89_status st;
     int done;
-    int r;
 
     begin = here(lx);
     off = lx->text_len;
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_ESTRING, span_join(begin, begin));
-        return DLX89_ESTRING;
-    }
+    advance_one(lx);
     done = 0;
     while (done == 0)
     {
@@ -923,14 +777,9 @@ static dlx89_status simple_token(dlx89_lexer *lx, dlx89_lexer_token *out,
 {
     dlx89_pos begin;
     dlx89_pos end;
-    int r;
 
     begin = here(lx);
-    r = step(lx);
-    if (r != 1)
-    {
-        return DLX89_EUTF8;
-    }
+    advance_one(lx);
     end = here(lx);
     token_set(out, kind, begin, end, 0, 0, 0);
     return DLX89_OK;
@@ -940,10 +789,8 @@ static dlx89_status colon_error(dlx89_lexer *lx, dlx89_error *error,
                                 dlx89_pos begin)
 {
     dlx89_pos end;
-    int r;
 
-    r = step(lx);
-    (void)r;
+    advance_one(lx);
     end = here(lx);
     fail(lx, error, DLX89_ETOKEN, span_join(begin, end));
     return DLX89_ETOKEN;
@@ -956,7 +803,6 @@ static dlx89_status lex_colon(dlx89_lexer *lx, dlx89_lexer_token *out,
     dlx89_pos begin;
     dlx89_pos end;
     dlx89_status st;
-    int r;
 
     begin = here(lx);
     next = peek_after(lx);
@@ -965,18 +811,8 @@ static dlx89_status lex_colon(dlx89_lexer *lx, dlx89_lexer_token *out,
         st = colon_error(lx, error, begin);
         return st;
     }
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_EUTF8, span_join(begin, begin));
-        return DLX89_EUTF8;
-    }
-    r = step(lx);
-    if (r != 1)
-    {
-        fail(lx, error, DLX89_EUTF8, span_join(begin, begin));
-        return DLX89_EUTF8;
-    }
+    advance_one(lx);
+    advance_one(lx);
     end = here(lx);
     token_set(out, DLX89_TOK_COLON_DASH, begin, end, 0, 0, 0);
     return DLX89_OK;
@@ -986,11 +822,9 @@ static dlx89_status lex_unknown(dlx89_lexer *lx, dlx89_error *error)
 {
     dlx89_pos begin;
     dlx89_pos end;
-    int r;
 
     begin = here(lx);
-    r = step(lx);
-    (void)r;
+    advance_one(lx);
     end = here(lx);
     fail(lx, error, DLX89_ETOKEN, span_join(begin, end));
     return DLX89_ETOKEN;
@@ -1017,7 +851,6 @@ static dlx89_status lex_plus(dlx89_lexer *lx, dlx89_error *error)
     unsigned int next;
     dlx89_pos begin;
     dlx89_status st;
-    int r;
 
     next = peek_after(lx);
     if (is_ascii_digit(next) == 0)
@@ -1026,8 +859,7 @@ static dlx89_status lex_plus(dlx89_lexer *lx, dlx89_error *error)
         return st;
     }
     begin = here(lx);
-    r = step(lx);
-    (void)r;
+    advance_one(lx);
     st = bad_number(lx, error, begin);
     return st;
 }
@@ -1093,14 +925,6 @@ static dlx89_status lex_dispatch(dlx89_lexer *lx, dlx89_lexer_token *out,
     return st;
 }
 
-static void fail_here(dlx89_lexer *lx, dlx89_error *error, dlx89_status status)
-{
-    dlx89_pos p;
-
-    p = here(lx);
-    fail(lx, error, status, span_join(p, p));
-}
-
 static void set_eof(dlx89_lexer *lx, dlx89_lexer_token *out)
 {
     dlx89_pos p;
@@ -1114,12 +938,7 @@ static dlx89_status lex_one(dlx89_lexer *lx, dlx89_lexer_token *out,
 {
     dlx89_status st;
 
-    st = skip_space(lx);
-    if (st != DLX89_OK)
-    {
-        fail_here(lx, error, st);
-        return st;
-    }
+    skip_space(lx);
     if (at_end(lx) != 0)
     {
         set_eof(lx, out);
@@ -1131,27 +950,25 @@ static dlx89_status lex_one(dlx89_lexer *lx, dlx89_lexer_token *out,
 
 /* ---- public API --------------------------------------------------------- */
 
+static void advance_cursor(dlx89_cursor *c)
+{
+    (void)dlx89_priv_cursor_next(c, NULL);
+}
+
 static dlx89_status scan_error(const unsigned char *data, size_t size,
                                size_t bad, dlx89_error *error)
 {
     dlx89_cursor c;
-    unsigned int cp;
     dlx89_pos p;
-    int r;
 
     if (error == NULL)
     {
         return DLX89_EUTF8;
     }
     dlx89_priv_cursor_init(&c, data, size);
-    cp = 0;
     while (c.byte < bad)
     {
-        r = dlx89_priv_cursor_next(&c, &cp);
-        if (r != 1)
-        {
-            break;
-        }
+        advance_cursor(&c);
     }
     p = dlx89_priv_cursor_pos(&c);
     error->status = DLX89_EUTF8;

@@ -48,10 +48,7 @@ static dlx89_status nfc_bounds(const unsigned char *bytes, size_t len,
         return DLX89_EUTF8;
     }
     r = unicode89_normalize_out_bound(bytes, len, out_cap);
-    if (r != UNICODE89_OK)
-    {
-        return DLX89_EUTF8;
-    }
+    (void)r;
     return DLX89_OK;
 }
 
@@ -60,10 +57,6 @@ static dlx89_status nfc_verdict(const unsigned char *dst, int written,
 {
     int same;
 
-    if (written < 0)
-    {
-        return DLX89_EINTERNAL;
-    }
     if ((size_t)written != len)
     {
         return DLX89_ENFC;

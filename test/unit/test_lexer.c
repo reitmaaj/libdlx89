@@ -225,6 +225,7 @@ static void test_strings(void)
     expect_string("\"\\u{61}\"", (const unsigned char *)"a", 1);
     expect_string("\"\\u{10ffff}\"", (const unsigned char *)"\xF4\x8F\xBF\xBF",
                   4);
+    expect_string("\"\\u{4A}\"", (const unsigned char *)"J", 1);
 
     expect_fail("\"abc", DLX89_ESTRING);
     expect_fail("\"a\\", DLX89_ESTRING);
@@ -234,6 +235,12 @@ static void test_strings(void)
     expect_fail("\"\\u{110000}\"", DLX89_ESTRING);
     expect_fail("\"\\u{d800}\"", DLX89_ESTRING);
     expect_fail("\"a\x01"
+                "b\"",
+                DLX89_ESTRING);
+    expect_fail("\"a\x7f"
+                "b\"",
+                DLX89_ESTRING);
+    expect_fail("\"a\xC2\x80"
                 "b\"",
                 DLX89_ESTRING);
 }

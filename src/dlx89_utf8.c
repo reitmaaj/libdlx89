@@ -16,9 +16,7 @@ static dlx89_status null_status(size_t size)
     return DLX89_OK;
 }
 
-/* Advance *pos past one decoded scalar and report its decode status. Reached
- * only after unicode89_utf8_valid has rejected the input, so the loop finds a
- * malformed sequence. */
+/* Advance *pos past one decoded scalar and report its decode status. */
 static void scan_decode(const unsigned char *data, size_t size, size_t *pos,
                         unicode89_status *st)
 {
@@ -49,25 +47,18 @@ static dlx89_status find_bad_byte(const unsigned char *data, size_t size,
             return DLX89_EUTF8;
         }
     }
-    *bad = 0;
-    return DLX89_EUTF8;
+    return DLX89_OK;
 }
 
 dlx89_status dlx89_priv_utf8_scan(const unsigned char *data, size_t size,
                                   size_t *bad)
 {
     dlx89_status st;
-    int valid;
 
     if (data == NULL)
     {
         st = null_status(size);
         return st;
-    }
-    valid = unicode89_utf8_valid(data, size);
-    if (valid != 0)
-    {
-        return DLX89_OK;
     }
     st = find_bad_byte(data, size, bad);
     return st;
