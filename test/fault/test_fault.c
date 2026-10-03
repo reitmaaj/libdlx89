@@ -56,6 +56,44 @@ static void check_case(const char *src)
     dlx89_program_destroy(p);
 }
 
+/* The explicit-options entry point has the same failure discipline. */
+static void check_ex(void)
+{
+    const char *src;
+    dlx89_options options;
+    dlx89_program *p;
+    dlx89_error e;
+    dlx89_status st;
+    unsigned long total;
+    unsigned long i;
+
+    src = "p(x) :- q(x).";
+    dlx89_options_init(&options);
+
+    dlx89_test_alloc_reset();
+    p = NULL;
+    e.status = DLX89_OK;
+    st = dlx89_parse_ex(&p, src, strlen(src), &options, &e);
+    T_STATUS(st, DLX89_OK);
+    if (st == DLX89_OK)
+    {
+        dlx89_program_destroy(p);
+    }
+    total = dlx89_test_alloc_calls();
+    T_ASSERT(total > 0);
+
+    for (i = 1; i <= total; i = i + 1)
+    {
+        dlx89_test_fail_alloc_at(i);
+        p = NULL;
+        e.status = DLX89_OK;
+        st = dlx89_parse_ex(&p, src, strlen(src), &options, &e);
+        T_STATUS(st, DLX89_ENOMEM);
+        T_ASSERT(p == NULL);
+    }
+    dlx89_test_alloc_reset();
+}
+
 int main(void)
 {
     size_t i;
@@ -64,5 +102,6 @@ int main(void)
     {
         check_case(cases[i]);
     }
+    check_ex();
     return dlx89_test_summary();
 }

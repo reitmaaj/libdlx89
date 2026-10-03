@@ -161,6 +161,36 @@ extern "C"
 
     typedef struct dlx89_program dlx89_program;
 
+    /* ---- Implementation limits and options ----------------------------------
+     */
+
+    /* Defensive caps on otherwise unbounded input. A field of 0 imposes no
+     * limit. Exceeding a limit is DLX89_ELIMIT: the document is valid DLX, but
+     * this implementation refuses it. */
+    typedef struct dlx89_limits
+    {
+        size_t max_input_bytes;
+        size_t max_identifier_bytes;
+        size_t max_string_bytes;
+        size_t max_integer_digits;
+        size_t max_arity;
+        size_t max_clauses;
+        size_t max_body_atoms;
+        size_t max_terms;
+    } dlx89_limits;
+
+    /* Fill *limits with the finite defaults used by dlx89_parse. */
+    void dlx89_limits_default(dlx89_limits *limits);
+
+    typedef struct dlx89_options
+    {
+        dlx89_alloc alloc;          /* zero fields select libc */
+        const dlx89_limits *limits; /* NULL selects the default limits */
+    } dlx89_options;
+
+    /* Fill *options with the default allocator and NULL limits. */
+    void dlx89_options_init(dlx89_options *options);
+
     /* ---- Operations ---------------------------------------------------------
      */
 
@@ -173,6 +203,13 @@ extern "C"
      * data may be NULL only when size is 0. alloc may be NULL. */
     dlx89_status dlx89_parse(dlx89_program **out, const void *data, size_t size,
                              const dlx89_alloc *alloc, dlx89_error *error);
+
+    /* Parse and validate with explicit options. A NULL options selects the
+     * default allocator and default limits. All other behaviour matches
+     * dlx89_parse, including *out == NULL on every failure. */
+    dlx89_status dlx89_parse_ex(dlx89_program **out, const void *data,
+                                size_t size, const dlx89_options *options,
+                                dlx89_error *error);
 
     /* Release a program. NULL is accepted and ignored. */
     void dlx89_program_destroy(dlx89_program *program);

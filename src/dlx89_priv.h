@@ -99,10 +99,12 @@ dlx89_status dlx89_priv_bytes_dup(dlx89_program *program,
                                   const unsigned char *bytes, size_t n,
                                   unsigned char **out);
 
-/* Parse and validate data[0..size) into a fresh program. The parser owns the
- * lexer and maps lexical failures to the matching status. */
+/* Parse data[0..size) into a fresh program. The parser owns the lexer and maps
+ * lexical failures to the matching status. limits is never NULL and is
+ * enforced during parsing. */
 dlx89_status dlx89_priv_parse(const void *data, size_t size,
-                              const dlx89_alloc *alloc, dlx89_error *error,
+                              const dlx89_alloc *alloc,
+                              const dlx89_limits *limits, dlx89_error *error,
                               dlx89_program **out);
 
 /* Validate a parsed program: fact groundness, head-variable safety, and

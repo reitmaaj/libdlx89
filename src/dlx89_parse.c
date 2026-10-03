@@ -33,6 +33,8 @@ typedef struct dlx89_parser
     dlx89_lexer_token tok;
     dlx89_program *prog;
     dlx89_error *error;
+    const dlx89_limits *limits;
+    size_t term_count;
 } dlx89_parser;
 
 GREEN_PURE
@@ -57,6 +59,52 @@ static dlx89_status syntax_error(dlx89_parser *ps, size_t index)
 {
     fill_error(ps->error, DLX89_ESYNTAX, ps->tok.span, index);
     return DLX89_ESYNTAX;
+}
+
+static dlx89_status limit_error(dlx89_parser *ps, dlx89_span span, size_t index)
+{
+    fill_error(ps->error, DLX89_ELIMIT, span, index);
+    return DLX89_ELIMIT;
+}
+
+GREEN_PURE
+static int over_limit(size_t value, size_t limit)
+{
+    if (limit == 0)
+    {
+        return 0;
+    }
+    if (value > limit)
+    {
+        return 1;
+    }
+    return 0;
+}
+
+GREEN_PURE
+static int limit_reached(size_t value, size_t limit)
+{
+    if (limit == 0)
+    {
+        return 0;
+    }
+    if (value >= limit)
+    {
+        return 1;
+    }
+    return 0;
+}
+
+GREEN_PURE
+static dlx89_span zero_span(void)
+{
+    dlx89_span s;
+
+    s.begin.byte = 0;
+    s.begin.line = 0;
+    s.begin.column = 0;
+    s.end = s.begin;
+    return s;
 }
 
 static dlx89_status parser_next(dlx89_parser *ps)
@@ -127,15 +175,32 @@ static dlx89_status builder_push(dlx89_builder *b, void **out)
     return DLX89_OK;
 }
 
+GREEN_PURE
+static size_t term_limit(const dlx89_parser *ps, dlx89_term_kind kind)
+{
+    if (kind == DLX89_TERM_STRING)
+    {
+        return ps->limits->max_string_bytes;
+    }
+    return ps->limits->max_identifier_bytes;
+}
+
 static dlx89_status term_text(dlx89_parser *ps, dlx89_term *out,
                               dlx89_term_kind kind)
 {
     const unsigned char *text;
     size_t len;
+    size_t limit;
     unsigned char *copy;
     dlx89_status st;
 
     text = dlx89_lexer_text(ps->lex, &ps->tok, &len);
+    limit = term_limit(ps, kind);
+    if (over_limit(len, limit) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, 0);
+        return st;
+    }
     st = dlx89_priv_bytes_dup(ps->prog, text, len, &copy);
     if (st != DLX89_OK)
     {
@@ -157,6 +222,11 @@ static dlx89_status term_integer(dlx89_parser *ps, dlx89_term *out)
     dlx89_status st;
 
     text = dlx89_lexer_text(ps->lex, &ps->tok, &len);
+    if (over_limit(len, ps->limits->max_integer_digits) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, 0);
+        return st;
+    }
     st = dlx89_priv_bytes_dup(ps->prog, text, len, &copy);
     if (st != DLX89_OK)
     {
@@ -175,6 +245,12 @@ static dlx89_status parse_term(dlx89_parser *ps, dlx89_term *out)
 {
     dlx89_status st;
 
+    ps->term_count = ps->term_count + 1;
+    if (over_limit(ps->term_count, ps->limits->max_terms) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, ps->term_count);
+        return st;
+    }
     out->span = ps->tok.span;
     out->name.data = NULL;
     out->name.len = 0;
@@ -267,6 +343,11 @@ static dlx89_status parse_atom(dlx89_parser *ps, dlx89_atom *out)
         return st;
     }
     text = dlx89_lexer_text(ps->lex, &ps->tok, &len);
+    if (over_limit(len, ps->limits->max_identifier_bytes) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, 0);
+        return st;
+    }
     st = dlx89_priv_bytes_dup(ps->prog, text, len, &copy);
     if (st != DLX89_OK)
     {
@@ -302,6 +383,11 @@ static dlx89_status parse_atom(dlx89_parser *ps, dlx89_atom *out)
     if (ps->tok.kind != DLX89_TOK_RPAREN)
     {
         st = syntax_error(ps, 0);
+        return st;
+    }
+    if (over_limit(b.count, ps->limits->max_arity) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, b.count);
         return st;
     }
     close = ps->tok.span;
@@ -359,6 +445,11 @@ static dlx89_status parse_body(dlx89_parser *ps, dlx89_clause *clause)
             return st;
         }
     }
+    if (over_limit(b.count, ps->limits->max_body_atoms) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, b.count);
+        return st;
+    }
     clause->body = b.items;
     clause->body_count = b.count;
     b.items = NULL;
@@ -389,6 +480,11 @@ static dlx89_status parse_clause(dlx89_parser *ps)
     dlx89_clause *c;
     dlx89_status st;
 
+    if (limit_reached(ps->prog->clause_count, ps->limits->max_clauses) != 0)
+    {
+        st = limit_error(ps, ps->tok.span, ps->prog->clause_count);
+        return st;
+    }
     st = dlx89_priv_clause_append(ps->prog, &c);
     if (st != DLX89_OK)
     {
@@ -432,7 +528,8 @@ static dlx89_status parse_clause(dlx89_parser *ps)
 }
 
 dlx89_status dlx89_priv_parse(const void *data, size_t size,
-                              const dlx89_alloc *alloc, dlx89_error *error,
+                              const dlx89_alloc *alloc,
+                              const dlx89_limits *limits, dlx89_error *error,
                               dlx89_program **out)
 {
     dlx89_lexer *lex;
@@ -441,6 +538,11 @@ dlx89_status dlx89_priv_parse(const void *data, size_t size,
     dlx89_status st;
 
     *out = NULL;
+    if (over_limit(size, limits->max_input_bytes) != 0)
+    {
+        fill_error(error, DLX89_ELIMIT, zero_span(), 0);
+        return DLX89_ELIMIT;
+    }
     lex = NULL;
     st = dlx89_lexer_open(&lex, data, size, alloc, error);
     if (st != DLX89_OK)
@@ -456,6 +558,8 @@ dlx89_status dlx89_priv_parse(const void *data, size_t size,
     ps.lex = lex;
     ps.prog = prog;
     ps.error = error;
+    ps.limits = limits;
+    ps.term_count = 0;
     st = parser_next(&ps);
     while (st == DLX89_OK)
     {
@@ -475,9 +579,53 @@ dlx89_status dlx89_priv_parse(const void *data, size_t size,
     return DLX89_OK;
 }
 
-dlx89_status dlx89_parse(dlx89_program **out, const void *data, size_t size,
-                         const dlx89_alloc *alloc, dlx89_error *error)
+static void use_defaults(dlx89_limits *defaults, const dlx89_limits **limits)
 {
+    dlx89_limits_default(defaults);
+    *limits = defaults;
+}
+
+static void set_limits(const dlx89_limits **dst, const dlx89_limits *src)
+{
+    *dst = src;
+}
+
+static void resolve_options(const dlx89_options *options,
+                            const dlx89_alloc **alloc,
+                            const dlx89_limits **limits, dlx89_limits *defaults)
+{
+    *alloc = NULL;
+    *limits = NULL;
+    if (options == NULL)
+    {
+        use_defaults(defaults, limits);
+        return;
+    }
+    *alloc = &options->alloc;
+    if (options->limits != NULL)
+    {
+        set_limits(limits, options->limits);
+        return;
+    }
+    dlx89_limits_default(defaults);
+    *limits = defaults;
+}
+
+static void set_alloc(dlx89_options *options, const dlx89_alloc *alloc)
+{
+    if (alloc == NULL)
+    {
+        return;
+    }
+    options->alloc = *alloc;
+}
+
+dlx89_status dlx89_parse_ex(dlx89_program **out, const void *data, size_t size,
+                            const dlx89_options *options, dlx89_error *error)
+{
+    dlx89_limits defaults;
+    const dlx89_limits *limits;
+    const dlx89_alloc *alloc;
     dlx89_program *prog;
     dlx89_status st;
 
@@ -486,8 +634,11 @@ dlx89_status dlx89_parse(dlx89_program **out, const void *data, size_t size,
         return DLX89_EINVAL;
     }
     *out = NULL;
+    alloc = NULL;
+    limits = NULL;
+    resolve_options(options, &alloc, &limits, &defaults);
     prog = NULL;
-    st = dlx89_priv_parse(data, size, alloc, error, &prog);
+    st = dlx89_priv_parse(data, size, alloc, limits, error, &prog);
     if (st != DLX89_OK)
     {
         return st;
@@ -500,4 +651,16 @@ dlx89_status dlx89_parse(dlx89_program **out, const void *data, size_t size,
     }
     *out = prog;
     return DLX89_OK;
+}
+
+dlx89_status dlx89_parse(dlx89_program **out, const void *data, size_t size,
+                         const dlx89_alloc *alloc, dlx89_error *error)
+{
+    dlx89_options options;
+    dlx89_status st;
+
+    dlx89_options_init(&options);
+    set_alloc(&options, alloc);
+    st = dlx89_parse_ex(out, data, size, &options, error);
+    return st;
 }
