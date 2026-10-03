@@ -50,6 +50,8 @@
 !test/**/*.py
 !test/**/*.json
 !test/**/*.txt
+!test/**/*.expect
+!test/**/*.out
 
 !scripts/
 !scripts/*

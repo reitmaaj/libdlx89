@@ -4,7 +4,8 @@
 
 ```text
 unit            UTF-8, identifiers, lexer, parser, validator, writer
-conformance     embedded valid/reject regression corpus
+conformance     portable valid/invalid/canonical corpus (test/conformance)
+generated       bounded enumeration and one-mutation-per-seed
 differential    libdlx89 vs. an independent Python reference parser
 fault           one allocation failure injected per allocation point
 stress          many facts and a wide rule

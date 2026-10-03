@@ -84,15 +84,31 @@ fault: faultlib
 	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fault test/fault/test_fault.c {{TESTS}} build/fault/libdlx89-fault.a {{UNICODE89LIB}}
 	./build/test_fault
 
-# Differential test against the independent Python reference parser.
-differential: build
+# Test-only CLI shared by the differential and conformance suites.
+checkcli: build
 	{{CC}} {{STRICT}} -Wno-unused-function {{INC}} {{DEPINC}} -o build/check test/differential/check.c build/libdlx89.a {{UNICODE89LIB}}
+
+# Differential test against the independent Python reference parser.
+differential: checkcli
 	python3 test/differential/diff.py build/check 500
+
+# Portable conformance corpus: valid, invalid, and canonical fixtures.
+conformance: checkcli
+	sh test/conformance/run.sh build/check test/conformance
 
 # Deterministic random-byte and seed-mutation smoke.
 fuzz: build
 	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fuzz test/fuzz/fuzz_parse.c {{TESTS}} build/libdlx89.a {{UNICODE89LIB}}
 	./build/test_fuzz
+
+# Bounded exhaustive and mutation generation.
+generated: build
+	@for t in test/generated/test_*.c; do \
+	    [ -e "$t" ] || continue; \
+	    name=$(basename "$t" .c); \
+	    {{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o "build/$name" "$t" {{TESTS}} build/libdlx89.a {{UNICODE89LIB}} || exit 1; \
+	    ./build/"$name" || exit 1; \
+	done
 
 # Bounded large-workload tests.
 stress: build
@@ -100,7 +116,7 @@ stress: build
 	./build/test_stress
 
 # Run every test.
-test: smoke unit fault differential stress fuzz
+test: smoke unit fault differential conformance generated stress fuzz
 
 # Generate the compile databases and run the green profile gate.
 green:
@@ -124,20 +140,20 @@ sanitize:
 
 # Lint shell scripts and check C/header formatting.
 lint:
-	@for f in scripts/*; do \
+	@for f in scripts/* test/conformance/*.sh test/*.sh; do \
 	    [ -e "$f" ] || continue; \
 	    case "$f" in *.conf) continue ;; esac; \
 	    shellcheck -s sh "$f" || exit 1; \
 	    shellcheck -s bash "$f" || exit 1; \
 	done
-	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c test/fault/*.c test/fixtures/*.c test/differential/*.c test/stress/*.c test/fuzz/*.c; do \
+	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c test/fault/*.c test/fixtures/*.c test/differential/*.c test/generated/*.c test/stress/*.c test/fuzz/*.c; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format --dry-run --Werror "$f" || { echo "needs formatting: $f"; exit 1; }; \
 	done
 
 # Rewrite sources to canonical formatting.
 format:
-	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c test/fault/*.c test/fixtures/*.c test/differential/*.c test/stress/*.c test/fuzz/*.c; do \
+	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c test/fault/*.c test/fixtures/*.c test/differential/*.c test/generated/*.c test/stress/*.c test/fuzz/*.c; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format -i "$f"; \
 	done
