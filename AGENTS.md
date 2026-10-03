@@ -61,7 +61,7 @@ branch, then conformance, differential, generated, fault, stress, and fuzz.
 Use `just` for all actions: `just build`, `just headers`, `just smoke`,
 `just unit`, `just fault`, `just differential`, `just stress`, `just fuzz`,
 `just test`, `just sanitize`, `just coverage`, `just coverage-selftest`,
-`just valgrind`, `just fuzz-libfuzzer`, `just green`, `just check`,
+`just valgrind`, `just fuzz-libfuzzer`, `just examples`, `just green`, `just check`,
 `just correctness`, `just robustness`, `just deep`, `just release`,
 `just baseline`, `just lint`, `just format`, `just api-convention`,
 `just error-convention`, `just doctor`, `just clean`. `make` delegates.

@@ -98,6 +98,10 @@ differential: checkcli
 conformance: checkcli
 	sh test/conformance/run.sh build/check test/conformance
 
+# The 50 graded examples, each with a checked-in canonical companion.
+examples: checkcli
+	sh examples/run.sh build/check examples
+
 # Deterministic random-byte and seed-mutation smoke.
 fuzz: build
 	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fuzz test/fuzz/fuzz_parse.c {{TESTS}} build/libdlx89.a {{UNICODE89LIB}}
@@ -118,7 +122,7 @@ stress: build
 	./build/test_stress
 
 # Run every test.
-test: smoke unit fault differential conformance generated stress fuzz
+test: smoke unit fault differential conformance generated stress fuzz examples
 
 # Generate the compile databases and run the green profile gate.
 green:
@@ -136,7 +140,7 @@ deep: differential stress generated coverage coverage-selftest valgrind
 
 # Release gate: check plus sanitizers, the strict C89 baseline, and the
 # coverage, self-test, and valgrind gates.
-release: check sanitize baseline coverage coverage-selftest valgrind
+release: check sanitize baseline coverage coverage-selftest valgrind examples
 
 # Strict C89 portability baseline over all sources and headers.
 baseline:
@@ -172,7 +176,7 @@ fuzz-libfuzzer: build
 
 # Lint shell scripts and check C/header formatting.
 lint:
-	@for f in scripts/* test/conformance/*.sh test/*.sh; do \
+	@for f in scripts/* test/conformance/*.sh examples/*.sh test/*.sh; do \
 	    [ -e "$f" ] || continue; \
 	    case "$f" in *.conf) continue ;; esac; \
 	    shellcheck -s sh "$f" || exit 1; \

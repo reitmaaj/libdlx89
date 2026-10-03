@@ -60,6 +60,7 @@ just sanitize          # ASan + UBSan fast suite
 just coverage          # 100% line and branch coverage gate
 just valgrind          # fast suite under memcheck
 just fuzz-libfuzzer    # optional libFuzzer campaign
+just examples          # 50 graded examples, each with a canonical companion
 just green             # sibling green toolchain matrix
 just check             # green, lint, tests, and family audits
 just correctness       # alias for check
