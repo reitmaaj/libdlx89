@@ -51,11 +51,16 @@ just build             # strict C89 archive build/libdlx89.a
 just headers           # public headers compile standalone (GCC + Clang)
 just smoke             # one end-to-end path first
 just unit              # per-concern unit programs
-just test              # smoke then unit
+just fault             # allocation failure at every allocation point
+just differential      # libdlx89 vs. the Python reference parser
+just stress            # many facts and a wide rule
+just fuzz              # random bytes and mutated seeds
+just test              # smoke, unit, fault, differential, stress, fuzz
 just sanitize          # ASan + UBSan fast suite
 just green             # sibling green toolchain matrix
-just check             # green gate
-just lint / format / baseline / doctor / clean
+just check             # green, lint, tests, and family audits
+just release           # check plus sanitizers and strict C89 baseline
+just baseline / lint / format / api-convention / error-convention / doctor / clean
 ```
 
 DLX string and identifier bytes come from sibling `libunicode89`; the Justfile

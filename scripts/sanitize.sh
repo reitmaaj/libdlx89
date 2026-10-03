@@ -64,21 +64,21 @@ for f in "$root"/src/*.c; do
 done
 ar rcs "$out/libdlx89.a" "$out"/*.o
 
-support=""
+rm -f "$out"/sup_*.o "$out"/libsup.a
 for f in "$root"/test/support/*.c; do
     [ -e "$f" ] || continue
     name=$(basename "$f" .c)
     "$cc" "$@" -Wno-unused-function -I"$root/test/support" \
         -c "$f" -o "$out/sup_$name.o"
-    support="$support $out/sup_$name.o"
 done
+ar rcs "$out/libsup.a" "$out"/sup_*.o
 
-for dir in unit differential generated fault stress; do
+for dir in unit differential generated stress fuzz; do
     for t in "$root"/test/"$dir"/test_*.c; do
         [ -e "$t" ] || continue
         name=$(basename "$t" .c)
         "$cc" "$@" -Wno-unused-function -I"$root/test/support" \
-            -o "$out/$name" "$t" $support "$out/libdlx89.a" \
+            -o "$out/$name" "$t" "$out/libsup.a" "$out/libdlx89.a" \
             "$unicode/build/libunicode89.a"
         ASAN_OPTIONS=detect_leaks=1 \
             UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
@@ -88,7 +88,7 @@ done
 
 # Smoke test, last so a failing unit does not hide it.
 "$cc" "$@" -Wno-unused-function -I"$root/test/support" \
-    -o "$out/smoke" "$root/test/smoke.c" $support "$out/libdlx89.a" \
+    -o "$out/smoke" "$root/test/smoke.c" "$out/libsup.a" "$out/libdlx89.a" \
     "$unicode/build/libunicode89.a"
 ASAN_OPTIONS=detect_leaks=1 \
     UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 "$out/smoke" > /dev/null

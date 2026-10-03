@@ -65,8 +65,42 @@ unit: build
 	    ./build/"$name" || exit 1; \
 	done
 
+# Build the fault library: every source except the default memory seam, plus
+# the failure-injecting seam. fault_mem.c also defines dlx89_alloc_init.
+faultlib:
+	mkdir -p build/fault
+	rm -f build/fault/*.o build/fault/libdlx89-fault.a
+	@for f in src/*.c; do \
+	    if [ "$(basename "$f")" = "dlx89_priv_mem.c" ]; then continue; fi; \
+	    name=$(basename "$f" .c); \
+	    {{CC}} {{STRICT}} {{INC}} {{DEPINC}} -c "$f" -o "build/fault/$name.o" || exit 1; \
+	done
+	{{CC}} {{STRICT}} {{INC}} {{DEPINC}} -Itest/support -c test/fixtures/fault_mem.c -o build/fault/fault_mem.o
+	ar rcs build/fault/libdlx89-fault.a build/fault/*.o
+
+# Fail every allocation point of every allocation, requiring DLX89_ENOMEM and
+# no leaked partial state.
+fault: faultlib
+	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fault test/fault/test_fault.c {{TESTS}} build/fault/libdlx89-fault.a {{UNICODE89LIB}}
+	./build/test_fault
+
+# Differential test against the independent Python reference parser.
+differential: build
+	{{CC}} {{STRICT}} -Wno-unused-function {{INC}} {{DEPINC}} -o build/check test/differential/check.c build/libdlx89.a {{UNICODE89LIB}}
+	python3 test/differential/diff.py build/check 500
+
+# Deterministic random-byte and seed-mutation smoke.
+fuzz: build
+	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_fuzz test/fuzz/fuzz_parse.c {{TESTS}} build/libdlx89.a {{UNICODE89LIB}}
+	./build/test_fuzz
+
+# Bounded large-workload tests.
+stress: build
+	{{CC}} {{STRICT}} -Wno-unused-function {{TESTINC}} {{DEPINC}} -o build/test_stress test/stress/test_stress.c {{TESTS}} build/libdlx89.a {{UNICODE89LIB}}
+	./build/test_stress
+
 # Run every test.
-test: smoke unit
+test: smoke unit fault differential stress fuzz
 
 # Generate the compile databases and run the green profile gate.
 green:
@@ -74,8 +108,11 @@ green:
 	sh scripts/gen_compile_db clang build/clang/compile_commands.json
 	{{GREEN}} check
 
-# Green-compliance gate.
-check: green
+# Full local gate: green profile, lint, every test, and the family audits.
+check: green lint test api-convention error-convention
+
+# Release gate: check plus sanitizers and the strict C89 baseline.
+release: check sanitize baseline
 
 # Strict C89 portability baseline over all sources and headers.
 baseline:
@@ -93,14 +130,14 @@ lint:
 	    shellcheck -s sh "$f" || exit 1; \
 	    shellcheck -s bash "$f" || exit 1; \
 	done
-	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c; do \
+	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c test/fault/*.c test/fixtures/*.c test/differential/*.c test/stress/*.c test/fuzz/*.c; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format --dry-run --Werror "$f" || { echo "needs formatting: $f"; exit 1; }; \
 	done
 
 # Rewrite sources to canonical formatting.
 format:
-	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c; do \
+	@for f in src/*.c src/*.h include/*.h include/dlx89/*.h test/*.c test/support/*.c test/support/*.h test/unit/*.c test/fault/*.c test/fixtures/*.c test/differential/*.c test/stress/*.c test/fuzz/*.c; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format -i "$f"; \
 	done

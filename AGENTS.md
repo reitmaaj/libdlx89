@@ -59,8 +59,9 @@ branch, then conformance, differential, generated, fault, stress, and fuzz.
 ## `just` and `make`
 
 Use `just` for all actions: `just build`, `just headers`, `just smoke`,
-`just unit`, `just test`, `just green`, `just check`, `just baseline`,
-`just sanitize`, `just lint`, `just format`, `just api-convention`,
+`just unit`, `just fault`, `just differential`, `just stress`, `just fuzz`,
+`just test`, `just sanitize`, `just green`, `just check`, `just release`,
+`just baseline`, `just lint`, `just format`, `just api-convention`,
 `just error-convention`, `just doctor`, `just clean`. `make` delegates.
 
 ## Git
