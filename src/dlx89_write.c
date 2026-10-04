@@ -317,6 +317,28 @@ static dlx89_status write_clause(const dlx89_sink *sink, const dlx89_clause *c)
     return st;
 }
 
+dlx89_status dlx89_write_clause(const dlx89_clause *clause, dlx89_sink *sink,
+                                dlx89_error *error)
+{
+    dlx89_status st;
+
+    (void)error;
+    if (clause == NULL)
+    {
+        return DLX89_EINVAL;
+    }
+    if (sink == NULL)
+    {
+        return DLX89_EINVAL;
+    }
+    if (sink->write == NULL)
+    {
+        return DLX89_EINVAL;
+    }
+    st = write_clause(sink, clause);
+    return st;
+}
+
 dlx89_status dlx89_write(const dlx89_program *program, dlx89_sink *sink,
                          dlx89_error *error)
 {

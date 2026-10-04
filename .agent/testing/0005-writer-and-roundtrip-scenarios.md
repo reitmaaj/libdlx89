@@ -33,6 +33,14 @@ GIVEN a sink whose write callback reports failure
 WHEN written
 THEN DLX89_EIO is returned.
 
+## SCENARIO W5: single-clause writer
+
+GIVEN one clause view from a parsed program
+WHEN `dlx89_write_clause` is called
+THEN exactly that clause's canonical bytes are emitted, including the trailing
+LF, byte-identical to the corresponding bytes from `dlx89_write` over a
+one-clause program.
+
 ## SCENARIO R1: round-trip
 
 GIVEN any valid program P

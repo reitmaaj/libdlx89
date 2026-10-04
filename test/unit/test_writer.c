@@ -99,6 +99,49 @@ static void test_unicode_identifiers(void)
                  "\xE8\xA6\xAA(\xE7\x94\xB2).\n");
 }
 
+static void expect_write_clause(const char *src, size_t index, const char *want)
+{
+    dlx89_program *p;
+    dlx89_error e;
+    dlx89_status st;
+    const dlx89_clause *clause;
+    struct out_buf o;
+    dlx89_sink sink;
+    size_t want_len;
+
+    p = NULL;
+    e.status = DLX89_OK;
+    st = dlx89_parse(&p, src, strlen(src), NULL, &e);
+    T_STATUS(st, DLX89_OK);
+    if (st != DLX89_OK)
+    {
+        return;
+    }
+    clause = dlx89_program_clause_at(p, index);
+    T_ASSERT(clause != NULL);
+    if (clause == NULL)
+    {
+        dlx89_program_destroy(p);
+        return;
+    }
+    memset(&o, 0, sizeof(o));
+    sink.write = sink_write;
+    sink.ctx = &o;
+    st = dlx89_write_clause(clause, &sink, &e);
+    T_STATUS(st, DLX89_OK);
+    want_len = strlen(want);
+    T_EQ_SIZE(o.len, want_len);
+    T_ASSERT(memcmp(o.bytes, want, want_len) == 0);
+    dlx89_program_destroy(p);
+}
+
+static void test_single_clause(void)
+{
+    expect_write_clause("p(\"x\").", 0, "p(\"x\").\n");
+    expect_write_clause("p(x) :- q(x), r(x).", 0, "p(x) :- q(x), r(x).\n");
+    expect_write_clause("a().\nb().\nc().\n", 1, "b().\n");
+}
+
 static void test_errors(void)
 {
     dlx89_program *p;
@@ -109,6 +152,9 @@ static void test_errors(void)
 
     e.status = DLX89_OK;
     st = dlx89_write(NULL, NULL, &e);
+    T_STATUS(st, DLX89_EINVAL);
+
+    st = dlx89_write_clause(NULL, NULL, &e);
     T_STATUS(st, DLX89_EINVAL);
 
     p = NULL;
@@ -141,6 +187,7 @@ int main(void)
     test_rules();
     test_strings();
     test_unicode_identifiers();
+    test_single_clause();
     test_errors();
     return dlx89_test_summary();
 }
