@@ -239,6 +239,14 @@ extern "C"
     dlx89_status dlx89_write(const dlx89_program *program, dlx89_sink *sink,
                              dlx89_error *error);
 
+    /* Emit the canonical DLX spelling of one clause view, including its
+     * trailing LF, without requiring the owning program. The bytes are
+     * identical to the clause's bytes in dlx89_write output. Returns DLX89_OK,
+     * DLX89_EINVAL for a NULL clause, sink, or write callback, or DLX89_EIO
+     * when the sink reports failure. */
+    dlx89_status dlx89_write_clause(const dlx89_clause *clause,
+                                    dlx89_sink *sink, dlx89_error *error);
+
 #ifdef __cplusplus
 }
 #endif
